@@ -26,8 +26,8 @@ __pycache__/
 .secrets
 
 # Downloaded datasets
-data/raw/*
-data/processed/*
+#data/raw/*
+#data/processed/*
 
 # Model checkpoints and large generated outputs
 outputs/checkpoints/*
