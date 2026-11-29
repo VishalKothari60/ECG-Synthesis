@@ -1,0 +1,52 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE/Editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment files and secrets
+.env
+*.env
+.secrets
+
+# Downloaded datasets
+data/raw/*
+data/processed/*
+
+# Model checkpoints and large generated outputs
+outputs/checkpoints/*
+outputs/figures/*
+outputs/results/*
+
+# Temporary files and logs
+tmp/
+*.tmp
+logs/
+
+# Colab/Kaggle upload bundles (scripts/make_bundle.py)
+ecg-synthesis*.zip
+gan_outputs*.zip
+
+# Distribution
+dist/
+build/
+*.egg-info/
+# Final report and slides (kept outside the repository)
+docs/report.docx
+docs/slides.pptx

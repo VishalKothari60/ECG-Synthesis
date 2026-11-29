@@ -1,0 +1,31 @@
+# Core numerics / data
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.0
+matplotlib==3.11.2
+
+# ECG I/O and signal processing
+wfdb==4.3.1
+neurokit2==0.3.0
+
+# Deep learning
+# Local (CPU-only) install:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# On Colab/Kaggle use the preinstalled CUDA build instead.
+torch==2.15.0
+
+# Classical ML, imbalance baselines, evaluation
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+fastdtw==0.3.4
+
+# Config, utilities, testing
+PyYAML==6.0.4
+tqdm==4.70.1
+pytest==9.2.0
+
+# Notebooks
+ipykernel==7.4.0
+
+# Demo (added in Iteration 9)
+gradio==6.32.0

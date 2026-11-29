@@ -1,0 +1,105 @@
+# Central experiment configuration.
+# Paths are relative to the project root.
+
+seed: 42
+
+paths:
+  raw_data: data/raw/mitdb
+  processed_data: data/processed
+  split_file: configs/patient_split.json
+  checkpoints: outputs/checkpoints
+  figures: outputs/figures
+  results: outputs/results
+
+data:
+  database: mitdb            # PhysioNet MIT-BIH Arrhythmia Database
+  sampling_rate: 360         # Hz (native, no resampling)
+  lead: MLII
+  # Beat window around each annotated R-peak (90 + 166 = 256 samples, ~0.71 s)
+  window_before: 90
+  window_after: 166
+  bandpass: [0.5, 40.0]      # Hz, zero-phase Butterworth; null to disable
+  normalization: zscore      # per-beat, applied at load time (zscore | minmax | none)
+  classes: [N, S, V]         # AAMI classes kept; F and Q excluded
+
+classifier:
+  epochs: 15                 # fixed budget, same for every augmentation method
+  batch_size: 256
+  lr: 0.001
+  weight_decay: 0.0001
+  # "last": evaluate the final weights; validation is monitored only.
+  # (Validation patients are dominated by atypical records such as 203, so
+  #  best-validation-epoch selection was unreliable; see src/training/classifier.py.)
+  selection: last
+  patience: null
+
+augmentation:
+  # Every method (oversample, smote, and later gan/vae) raises each minority
+  # class (S, V) to target_ratio * (number of N beats in train).
+  target_ratio: 0.25
+  # Generator checkpoints used for gan / vae augmentation (relative to project root).
+  gan_checkpoint: outputs/checkpoints/gan/ecg_v2/best.pt
+  vae_checkpoint: outputs/checkpoints/vae/vae/best.pt
+
+demo:
+  # Classifier trained on real beats only, used to check which class a generated beat looks like.
+  classifier_checkpoint: outputs/checkpoints/classifier/none_seed0.pt
+  real_beats_per_class: 2000   # real training beats kept for comparison / nearest-neighbour search
+  max_beats: 64
+
+experiments:
+  methods: [none, oversample, smote, vae, gan]
+  seeds: [0, 1, 2, 3, 4]
+
+gan:
+  normalization: minmax      # beats scaled to [-1, 1] to match the tanh output
+  # Real beats that per-class MMD is computed against during training (for
+  # monitoring and picking the "best" checkpoint). "train": the distribution the
+  # GAN is fitted to. Validation is unsuitable: its S beats come only from
+  # records 118/207 (bundle-branch-block morphology).
+  mmd_reference: train
+  model:
+    noise_dim: 1             # paper: z in R^T, one noise value per time step
+    embed_dim: 8             # class-label embedding (conditioning, our deviation)
+    hidden: 50               # paper: 50 units per (Bi)LSTM layer
+    num_layers: 2
+    disc_layers: paper_4cnn  # paper Table 2
+    # Paper tried 0/3/5/8/10. Without it our conditional sine GAN collapsed to one
+    # wave per class (as the paper reports); 10 kernels fixed it (MMD 3.0 -> 0.06).
+    minibatch_kernels: 5
+    minibatch_kernel_dim: 3
+    latent_dim: 0            # per-beat latent repeated at every step (0 = paper)
+    pos_dim: 0               # sinusoidal time-position inputs to G (0 = paper)
+  train:
+    epochs: 60               # paper: 60 epochs for ECG
+    batch_size: 128          # paper: 119
+    iters_per_epoch: null    # null = len(train) // batch_size
+    lr_g: 0.0002             # paper: Adam, lr 0.0002
+    lr_d: 0.0002
+    betas: [0.5, 0.999]
+    d_steps: 2               # discriminator updates per generator update
+    loss: bce                # bce (paper) | wgan-gp (fallback)
+    gp_weight: 10.0
+    real_label: 1.0
+    balanced: true           # class-balanced batches
+    eval_every: 1
+    n_eval_per_class: 500
+    ema_decay: 0.0           # EMA of generator weights, evaluated and saved (0 = off)
+
+vae:
+  # Same data scaling, balanced batches and MMD reference as the GAN, for a fair comparison.
+  normalization: minmax
+  mmd_reference: train
+  model:
+    latent_dim: 16
+    channels: [16, 32, 64, 64]   # encoder; decoder mirrors it (256 -> 16 -> 256 samples)
+  train:
+    epochs: 50
+    batch_size: 128
+    iters_per_epoch: null
+    lr: 0.001
+    beta: 1.0                    # KL weight (beta = 1: standard VAE)
+    kl_warmup_epochs: 10         # linear KL annealing to avoid posterior collapse
+    balanced: true
+    eval_every: 1
+    n_eval_per_class: 500
